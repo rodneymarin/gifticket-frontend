@@ -18,7 +18,6 @@ export async function serverFetchAPI<T>(method: string, endpoint: string, bodyPa
 	try {
 		const cookieStore = await cookies();
 		const accessToken = cookieStore.get("accessToken")?.value;
-		console.log({ bodyParams });
 		const fetchConfig: RequestInit = {
 			method: method,
 			credentials: "include",
@@ -31,9 +30,9 @@ export async function serverFetchAPI<T>(method: string, endpoint: string, bodyPa
 		const apiResponse = await fetch(`${apiURL}${endpoint}`, fetchConfig);
 		const resultData: APIResponseData = await apiResponse.json();
 		if (!apiResponse.ok) {
-			if (apiResponse.status === 401) {
-				removeSessionCookies();
-			}
+			// if (apiResponse.status === 401) {
+			// 	removeSessionCookies();
+			// }
 			return { apiData: resultData.data, apiError: resultData.message };
 		}
 		return { apiData: resultData.data };

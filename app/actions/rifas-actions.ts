@@ -5,7 +5,7 @@ import { serverFetchAPI } from "@/lib/server-fetch";
 import { revalidatePath } from "next/cache";
 
 export async function updateRifa(rifaData: Partial_Rifa, rifaId: string): Promise<boolean> {
-	const { apiError } = await serverFetchAPI("PATCH", `/rifas/update/${rifaId}`, rifaData);
+	const { apiError } = await serverFetchAPI("PATCH", `/rifas/${rifaId}`, rifaData);
 	if (apiError) {
 		return false;
 	}
@@ -24,7 +24,7 @@ export async function createRifa(rifaData: Partial_Rifa): Promise<boolean> {
 }
 
 export async function removeRifa(rifaId: string): Promise<boolean> {
-	const { apiError } = await serverFetchAPI("DELETE", `/rifas/delete/${rifaId}`);
+	const { apiError } = await serverFetchAPI("DELETE", `/rifas/${rifaId}`);
 	if (apiError) {
 		console.log("Error creando rifa");
 		return false;

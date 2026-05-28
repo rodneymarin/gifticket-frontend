@@ -10,7 +10,7 @@ interface CardCredentialsProps extends PropsWithChildren {
 export default function CardCredentials({ children, title }: CardCredentialsProps) {
 	return (
 		//<Card className="flex flex-col gap-4 items-center rounded-lg bg-white p-4 shadow-lg max-w-3xs w-full">
-		<div className="flex flex-col items-center gap-5 w-full max-w-3xs">
+		<div className="flex flex-col items-center gap-5 px-4 md:px-0 w-full md:max-w-96">
 			<AppLogo linkSrc="/home" />
 			<Card className="w-full shadow-xl">
 				<CardHeader className="mx-auto w-full">

@@ -64,7 +64,7 @@ export default function HomePage() {
 		<main className="min-h-screen bg-background max-w-7xl px-6 py-8 md:px-10 text-foreground flex flex-col gap-16 items-center">
 			<header className="flex gap-4 justify-between w-full">
 				<AppLogo />
-				<div className="flex items-center gap-3">
+				<div className="hidden md:flex items-center gap-3">
 					<Button asChild variant="outline">
 						<Link href="/login">Iniciar sesión</Link>
 					</Button>

@@ -12,7 +12,7 @@ export default async function PublicLayout({ children, }: Readonly<{ children: R
 	}
 
 	return (
-		<div className="container px-4 flex flex-col gap-5 items-center mx-auto">
+		<div className="container flex flex-col gap-5 items-center mx-auto">
 			{children}
 		</div>
 	);
