@@ -1,22 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gifticket — Raffle creation & management
 
-## Getting Started
+> Create, manage, and track raffles from a single dashboard.
 
+Gifticket is a web application for raffle creation and management. It features a **dashboard for a quick glance at all your raffles in one place**, plus a full **administrative CRUD** for raffles and their tickets — with user authentication and image hosting.
 
+<p align="center">
+  <a href="https://gifticket.rodneymarin.com/" target="_blank"><strong>Try the live app</strong></a>
+</p>
 
-# INSTALATION
-First, run the development server:
+---
+
+## Features
+
+**Dashboard**
+A single view to glance at all raffles at once — status, tickets, and key info without digging into each one.
+
+**Raffle CRUD**
+Full administrative CRUD: create, read, update, and delete raffles and their associated tickets.
+
+**Authentication**
+Signup and login flow backed by an access/refresh token cookie session, with route protection for the dashboard and raffle pages.
+
+**Image hosting**
+Raffle images uploaded and optimized through [ImageKit](https://imagekit.io), using a signed server-side auth endpoint.
+
+**Polish**
+Dark/light theme, shadcn/ui components, toasts, and responsive layouts built with Tailwind CSS.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | [Next.js](https://nextjs.org) 16 (App Router) · React 19 · TypeScript |
+| Styling & UI | Tailwind CSS v4 · [shadcn/ui](https://ui.shadcn.com) (Radix UI) · lucide-react · sonner · next-themes |
+| Forms & validation | react-hook-form · zod |
+| Media | [ImageKit](https://imagekit.io) (`@imagekit/next`) — uploads, optimization, and delivery |
+| Backend | Node.js + Express + MongoDB *(separate API service)* |
+
+The backend is a standalone Node.js/Express + MongoDB service consumed via REST. The frontend talks to it through typed fetch wrappers (`lib/cliente-fetch.ts`, `lib/server-fetch.ts`), with the API base URL injected as an environment variable.
+
+---
+
+## Project structure
+
+```
+gifticket-frontend/
+├── app/
+│   ├── (public)/           # Public routes: home, login, signup
+│   ├── (protected)/        # Auth-gated routes: dashboard, raffle pages
+│   ├── api/imgauth/        # ImageKit signed-upload endpoint (server-side)
+│   ├── actions/            # Next.js server actions (auth, raffles)
+│   ├── context/            # React context (session state)
+│   └── models/             # Domain models: raffle, ticket, user
+├── components/             # UI components (shadcn/ui)
+├── lib/                    # Fetch wrappers & utilities
+├── public/                 # Static assets
+├── proxy.ts                # Route-protection middleware (cookies / tokens)
+├── next.config.ts          # Next.js config (ImageKit remote images)
+└── components.json         # shadcn/ui configuration
+```
+
+Route groups keep public and authenticated experiences separated, and `proxy.ts` enforces access — public paths (`/login`, `/signup`, `/forgot-password`) are always reachable, while `/dashboard` and `/rifa/:id` require an active session cookie.
+
+---
+
+## Getting started
+
+> **Requirements:** Node.js 20+
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Environment variables
 
+Create a `.env` file at the root:
+
+```env
+NEXT_PUBLIC_API_URL=https://your-api-url
+NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY=your-public-key
+NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT=https://ik.imagekit.io/your-endpoint
+IMAGEKIT_PRIVATE_KEY=your-private-key
+```
+
+The app needs a running Gifticket API (Node.js/Express + MongoDB) to function, plus an ImageKit account for image uploads.
+
+---
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+
+---
+
+## Contributing
+
+Pull requests are welcome. The project uses TypeScript strict conventions, ESLint, and the App Router — keep server actions on the server, use the typed fetch wrappers for API calls, and stick to the shadcn/ui component system.
+
+---
+
+## License
+
+All rights reserved. Built by [Rodney Marin](https://rodneymarin.com).
