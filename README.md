@@ -37,9 +37,9 @@ Dark/light theme, shadcn/ui components, toasts, and responsive layouts built wit
 | Styling & UI | Tailwind CSS v4 · [shadcn/ui](https://ui.shadcn.com) (Radix UI) · lucide-react · sonner · next-themes |
 | Forms & validation | react-hook-form · zod |
 | Media | [ImageKit](https://imagekit.io) (`@imagekit/next`) — uploads, optimization, and delivery |
-| Backend | Node.js + Express + MongoDB *(separate API service)* |
+| Backend | Node.js + Express + MongoDB — [gifticket-backend](https://github.com/rodneymarin/gifticket-backend) |
 
-The backend is a standalone Node.js/Express + MongoDB service consumed via REST. The frontend talks to it through typed fetch wrappers (`lib/cliente-fetch.ts`, `lib/server-fetch.ts`), with the API base URL injected as an environment variable.
+The backend is a standalone Node.js/Express + MongoDB service ([gifticket-backend](https://github.com/rodneymarin/gifticket-backend)) consumed via REST. The frontend talks to it through typed fetch wrappers (`lib/cliente-fetch.ts`, `lib/server-fetch.ts`), with the API base URL injected as an environment variable.
 
 ---
 
