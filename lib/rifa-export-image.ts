@@ -7,11 +7,11 @@ export const RIFA_IMAGE_HEIGHT = 1380;
 const PADDING = 48;
 const INNER_WIDTH = RIFA_IMAGE_WIDTH - PADDING * 2;
 
-// El bloque de cabecera (imagen + título + descripción) ocupa 1/5 de la altura.
+// El bloque de cabecera (imagen + título + descripción) ocupa 1/3 de la altura.
 const HEADER_TOP = 32;
-const HEADER_HEIGHT = Math.round(RIFA_IMAGE_HEIGHT / 5);
-const HEADER_BOTTOM = HEADER_TOP + HEADER_HEIGHT;
-const HEADER_IMAGE_SIZE = 200;
+const HEADER_BOTTOM = Math.round(RIFA_IMAGE_HEIGHT / 3);
+const HEADER_HEIGHT = HEADER_BOTTOM - HEADER_TOP;
+const HEADER_IMAGE_SIZE = 250; // <= 1/4 del ancho (270 px)
 const HEADER_GAP = 24;
 const HEADER_TEXT_X = PADDING + HEADER_IMAGE_SIZE + HEADER_GAP;
 const HEADER_TEXT_WIDTH = RIFA_IMAGE_WIDTH - PADDING - HEADER_TEXT_X;
