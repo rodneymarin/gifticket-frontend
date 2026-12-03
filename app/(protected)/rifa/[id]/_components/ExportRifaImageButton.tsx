@@ -2,7 +2,6 @@
 
 import type { Rifa } from "@/app/models/rifa";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Download, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +14,7 @@ interface ExportRifaImageButtonProps {
 export function ExportRifaImageButton({ rifa }: ExportRifaImageButtonProps) {
 	const [isExporting, setIsExporting] = useState(false);
 
-	async function handleExport(format: "png" | "jpeg") {
+	async function handleExport() {
 		setIsExporting(true);
 		try {
 			const canvas = await renderRifaImage(rifa);
@@ -26,13 +25,13 @@ export function ExportRifaImageButton({ rifa }: ExportRifaImageButtonProps) {
 					} else {
 						reject(new Error("No se pudo generar la imagen"));
 					}
-				}, `image/${format}`, 0.92);
+				}, "image/png");
 			});
 
 			const objectUrl = URL.createObjectURL(blob);
 			const link = document.createElement("a");
 			link.href = objectUrl;
-			link.download = `rifa-${rifa.id}.${format === "jpeg" ? "jpg" : "png"}`;
+			link.download = `rifa-${rifa.id}.png`;
 			document.body.appendChild(link);
 			link.click();
 			link.remove();
@@ -48,17 +47,9 @@ export function ExportRifaImageButton({ rifa }: ExportRifaImageButtonProps) {
 	}
 
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button variant="outline" disabled={isExporting}>
-					{isExporting ? <LoaderCircle className="animate-spin" size={16} /> : <Download size={16} />}
-					Exportar imagen
-				</Button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				<DropdownMenuItem onClick={() => handleExport("png")}>Descargar PNG</DropdownMenuItem>
-				<DropdownMenuItem onClick={() => handleExport("jpeg")}>Descargar JPG</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<Button type="button" variant="outline" onClick={handleExport} disabled={isExporting}>
+			{isExporting ? <LoaderCircle className="animate-spin" size={16} /> : <Download size={16} />}
+			Exportar imagen
+		</Button>
 	);
 }
