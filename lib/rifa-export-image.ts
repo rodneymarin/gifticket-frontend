@@ -6,22 +6,34 @@ export const RIFA_IMAGE_HEIGHT = 1380;
 
 const PADDING = 48;
 const INNER_WIDTH = RIFA_IMAGE_WIDTH - PADDING * 2;
-const HEADER_IMAGE_SIZE = 208;
-const HEADER_IMAGE_TOP = 96;
-const DESCRIPTION_TOP = 326;
-const DESCRIPTION_HEIGHT = 272;
-const PROGRESS_TOP = 632;
-const TABLE_TOP = 700;
-const TABLE_BOTTOM = 1320;
+
+// El bloque de cabecera (imagen + título + descripción) ocupa 1/5 de la altura.
+const HEADER_TOP = 32;
+const HEADER_HEIGHT = Math.round(RIFA_IMAGE_HEIGHT / 5);
+const HEADER_BOTTOM = HEADER_TOP + HEADER_HEIGHT;
+const HEADER_IMAGE_SIZE = 200;
+const HEADER_GAP = 24;
+const HEADER_TEXT_X = PADDING + HEADER_IMAGE_SIZE + HEADER_GAP;
+const HEADER_TEXT_WIDTH = RIFA_IMAGE_WIDTH - PADDING - HEADER_TEXT_X;
+const HEADER_TEXT_TOP = HEADER_TOP + 16;
+
+const TABLE_TOP = HEADER_BOTTOM + 32;
+const TABLE_BOTTOM = RIFA_IMAGE_HEIGHT - 60;
 const CELL_GAP = 6;
 const SOLD_COLOR = "#1D4ED8";
+
+interface FittedText {
+	fontSize: number;
+	lineHeight: number;
+	lines: string[];
+}
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
 	ctx.beginPath();
 	ctx.roundRect(x, y, width, height, radius);
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
 	const lines: string[] = [];
 
 	for (const paragraph of text.split(/\r?\n/)) {
@@ -65,17 +77,31 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
 		}
 	}
 
-	if (lines.length <= maxLines) {
-		return lines;
+	return lines;
+}
+
+/** Reduce la fuente hasta que todo el texto quepa en el área disponible (nunca lo corta). */
+function fitText(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	maxWidth: number,
+	maxHeight: number,
+	options: { maxFontSize: number; minFontSize: number; fontWeight: number; lineHeightRatio: number; }
+): FittedText {
+	let fitted: FittedText | null = null;
+
+	for (let fontSize = options.maxFontSize; fontSize >= options.minFontSize; fontSize--) {
+		const lineHeight = Math.max(fontSize + 2, Math.round(fontSize * options.lineHeightRatio));
+		ctx.font = `${options.fontWeight} ${fontSize}px Arial, sans-serif`;
+		const lines = wrapText(ctx, text, maxWidth);
+		fitted = { fontSize, lineHeight, lines };
+
+		if (lines.length * lineHeight <= maxHeight) {
+			return fitted;
+		}
 	}
 
-	const truncated = lines.slice(0, maxLines);
-	let lastLine = truncated[maxLines - 1] ?? "";
-	while (lastLine && ctx.measureText(`${lastLine}…`).width > maxWidth) {
-		lastLine = lastLine.slice(0, -1);
-	}
-	truncated[maxLines - 1] = `${lastLine}…`;
-	return truncated;
+	return fitted ?? { fontSize: options.minFontSize, lineHeight: options.minFontSize + 2, lines: [] };
 }
 
 /** La imagen se obtiene por una ruta local para evitar canvas contaminado por CORS. */
@@ -96,57 +122,36 @@ async function loadTitleImage(src: string | undefined): Promise<ImageBitmap | nu
 	}
 }
 
-function drawTitleImage(ctx: CanvasRenderingContext2D, rifa: Rifa, bitmap: ImageBitmap | null) {
-	const x = PADDING;
-	const y = HEADER_IMAGE_TOP;
-
+function drawTitleImage(ctx: CanvasRenderingContext2D, bitmap: ImageBitmap | null, x: number, y: number, size: number) {
 	ctx.save();
-	roundedRect(ctx, x, y, HEADER_IMAGE_SIZE, HEADER_IMAGE_SIZE, 20);
+	roundedRect(ctx, x, y, size, size, 20);
 	ctx.fillStyle = "#E8EDF5";
 	ctx.fill();
 	ctx.clip();
 
 	if (bitmap) {
-		const scale = Math.max(HEADER_IMAGE_SIZE / bitmap.width, HEADER_IMAGE_SIZE / bitmap.height);
+		const scale = Math.max(size / bitmap.width, size / bitmap.height);
 		const width = bitmap.width * scale;
 		const height = bitmap.height * scale;
-		ctx.drawImage(bitmap, x + (HEADER_IMAGE_SIZE - width) / 2, y + (HEADER_IMAGE_SIZE - height) / 2, width, height);
+		ctx.drawImage(bitmap, x + (size - width) / 2, y + (size - height) / 2, width, height);
 		bitmap.close();
 	} else {
 		ctx.strokeStyle = "#C3CEDD";
 		ctx.lineWidth = 6;
 		for (let column = 0; column < 3; column++) {
 			for (let row = 0; row < 3; row++) {
-				const size = 36;
+				const cellSize = 36;
 				const gap = 16;
-				const originX = x + (HEADER_IMAGE_SIZE - (size * 3 + gap * 2)) / 2;
-				const originY = y + (HEADER_IMAGE_SIZE - (size * 3 + gap * 2)) / 2;
+				const originX = x + (size - (cellSize * 3 + gap * 2)) / 2;
+				const originY = y + (size - (cellSize * 3 + gap * 2)) / 2;
 				ctx.beginPath();
-				ctx.roundRect(originX + column * (size + gap), originY + row * (size + gap), size, size, 6);
+				ctx.roundRect(originX + column * (cellSize + gap), originY + row * (cellSize + gap), cellSize, cellSize, 6);
 				ctx.stroke();
 			}
 		}
 	}
 
 	ctx.restore();
-}
-
-function drawProgress(ctx: CanvasRenderingContext2D, soldCount: number, total: number) {
-	ctx.textAlign = "left";
-	ctx.textBaseline = "top";
-	ctx.fillStyle = SOLD_COLOR;
-	ctx.font = "700 28px Arial, sans-serif";
-	ctx.fillText(`${soldCount} de ${total} vendidos`, PADDING, PROGRESS_TOP);
-
-	const barY = PROGRESS_TOP + 44;
-	ctx.fillStyle = "#E5EAF2";
-	roundedRect(ctx, PADDING, barY, INNER_WIDTH, 10, 5);
-	ctx.fill();
-	if (soldCount > 0) {
-		ctx.fillStyle = SOLD_COLOR;
-		roundedRect(ctx, PADDING, barY, Math.max(10, INNER_WIDTH * (soldCount / total)), 10, 5);
-		ctx.fill();
-	}
 }
 
 function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers: Set<number>) {
@@ -170,12 +175,12 @@ function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers:
 
 	const columns = bestColumns;
 	const rows = Math.ceil(total / columns);
-	const cellSize = Math.floor(Math.min(bestCellSize, 140));
+	const cellSize = Math.floor(Math.min(bestCellSize, 200));
 	const gridWidth = columns * cellSize + (columns - 1) * CELL_GAP;
 	const gridHeight = rows * cellSize + (rows - 1) * CELL_GAP;
 	const startX = (RIFA_IMAGE_WIDTH - gridWidth) / 2;
 	const startY = TABLE_TOP + (availableHeight - gridHeight) / 2;
-	const fontSize = Math.max(10, Math.min(26, Math.floor(cellSize * 0.42)));
+	const fontSize = Math.max(10, Math.min(30, Math.floor(cellSize * 0.42)));
 	const cornerRadius = Math.min(12, cellSize / 4);
 
 	ctx.font = `700 ${fontSize}px Arial, sans-serif`;
@@ -218,29 +223,39 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	ctx.textBaseline = "top";
 	ctx.textAlign = "left";
 
-	ctx.fillStyle = "#6B7280";
-	ctx.font = "500 24px Arial, sans-serif";
-	ctx.fillText(rifa.name, PADDING, 44, INNER_WIDTH);
+	const bitmap = await loadTitleImage(rifa.titleImage);
+	drawTitleImage(ctx, bitmap, PADDING, HEADER_TOP + (HEADER_HEIGHT - HEADER_IMAGE_SIZE) / 2, HEADER_IMAGE_SIZE);
 
-	drawTitleImage(ctx, rifa, await loadTitleImage(rifa.titleImage));
-
+	const titleFit = fitText(ctx, rifa.title, HEADER_TEXT_WIDTH, 120, {
+		maxFontSize: 34,
+		minFontSize: 18,
+		fontWeight: 700,
+		lineHeightRatio: 1.2,
+	});
 	ctx.fillStyle = "#111827";
-	ctx.font = "700 40px Arial, sans-serif";
-	const titleX = PADDING + HEADER_IMAGE_SIZE + 32;
-	const titleLines = wrapText(ctx, rifa.title, RIFA_IMAGE_WIDTH - PADDING - titleX, 3);
-	titleLines.forEach((line, index) => ctx.fillText(line, titleX, HEADER_IMAGE_TOP + 8 + index * 50));
+	ctx.font = `700 ${titleFit.fontSize}px Arial, sans-serif`;
+	let textY = HEADER_TEXT_TOP;
+	titleFit.lines.forEach((line) => {
+		ctx.fillText(line, HEADER_TEXT_X, textY);
+		textY += titleFit.lineHeight;
+	});
 
-	ctx.fillStyle = "#F3F6FC";
-	roundedRect(ctx, PADDING, DESCRIPTION_TOP, INNER_WIDTH, DESCRIPTION_HEIGHT, 24);
-	ctx.fill();
-	const body = rifa.body?.trim() || "Sin descripción";
+	textY += 12;
+	const description = rifa.body?.trim() || "Sin descripción";
+	const descriptionFit = fitText(ctx, description, HEADER_TEXT_WIDTH, Math.max(20, HEADER_BOTTOM - textY - 8), {
+		maxFontSize: 24,
+		minFontSize: 9,
+		fontWeight: 400,
+		lineHeightRatio: 1.35,
+	});
 	ctx.fillStyle = rifa.body?.trim() ? "#374151" : "#9CA3AF";
-	ctx.font = "400 28px Arial, sans-serif";
-	const bodyLines = wrapText(ctx, body, INNER_WIDTH - 48, 5);
-	bodyLines.forEach((line, index) => ctx.fillText(line, PADDING + 24, DESCRIPTION_TOP + 28 + index * 40));
+	ctx.font = `400 ${descriptionFit.fontSize}px Arial, sans-serif`;
+	descriptionFit.lines.forEach((line) => {
+		ctx.fillText(line, HEADER_TEXT_X, textY);
+		textY += descriptionFit.lineHeight;
+	});
 
 	const soldNumbers = new Set((rifa.tickets ?? []).map((ticket) => ticket.ticketNumber));
-	drawProgress(ctx, soldNumbers.size, rifa.maxNumber);
 	drawTicketTable(ctx, rifa, soldNumbers);
 
 	ctx.textAlign = "center";

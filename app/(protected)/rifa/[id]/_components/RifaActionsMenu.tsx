@@ -136,7 +136,7 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 					<DropdownMenuGroup>
 						<DropdownMenuItem onClick={handleFileInputClick}>Cambiar imagen</DropdownMenuItem>
 						{/* <ImageMenuItem rifa={rifa} >Cambiar imagen</ImageMenuItem> */}
-						<DropdownMenuItem onClick={() => setIsUpdateTextDialogOpen(true)}>Actualizar textos</DropdownMenuItem>
+						<DropdownMenuItem onClick={() => setIsUpdateTextDialogOpen(true)}>Editar rifa</DropdownMenuItem>
 					</DropdownMenuGroup>
 					<DropdownMenuSeparator />
 					<DropdownMenuGroup>
@@ -178,9 +178,9 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 				<DialogContent>
 					<form onSubmit={form.handleSubmit(handleUpdateRifa)} onError={(e) => console.log("Error en el formulario")} className="flex flex-col gap-4">
 						<DialogHeader>
-							<DialogTitle>Editar texto</DialogTitle>
+							<DialogTitle>Editar rifa</DialogTitle>
 						</DialogHeader>
-						<DialogDescription>Editar el título y el contenido de la rifa</DialogDescription>
+						<DialogDescription>Editar los datos, el título y el contenido de la rifa</DialogDescription>
 						<FieldGroup>
 							<Field>
 								<FieldLabel>Nombre de la rifa</FieldLabel>
