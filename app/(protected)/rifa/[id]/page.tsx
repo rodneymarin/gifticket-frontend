@@ -1,5 +1,6 @@
 import { RifaTitleImage } from "@/app/(protected)/_components/RifaTitleImage";
 import { ExportRifaImageButton } from "@/app/(protected)/rifa/[id]/_components/ExportRifaImageButton";
+import { RichText } from "@/components/RichText";
 import { RifaActionsMenu } from "@/app/(protected)/rifa/[id]/_components/RifaActionsMenu";
 import { TicketList } from "@/app/(protected)/rifa/[id]/_components/TicketList";
 import { Rifa } from "@/app/models/rifa";
@@ -27,8 +28,8 @@ export default async function RifaPage({ params }: Readonly<{ params: Promise<{ 
 			<div data-slot="rifa-header" className="flex gap-4 w-full p-4 rounded-xl border">
 				<RifaTitleImage src={rifa.titleImage} variant="large" />
 				<div className="flex flex-col gap-2 pt-2 grow">
-					<h3 className="text-2xl leading-tight font-medium">{rifa.title}</h3>
-					<p className="flex flex-col grow whitespace-pre-line break-words">{rifa.body}</p>
+					<h3 className="text-2xl leading-tight font-medium"><RichText text={rifa.title} /></h3>
+					<p className="flex flex-col grow whitespace-pre-line break-words"><RichText text={rifa.body} /></p>
 				</div>
 			</div>
 			<TicketList maxNumber={rifa.maxNumber} rifa={rifa} />

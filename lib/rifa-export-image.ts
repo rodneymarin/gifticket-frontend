@@ -1,5 +1,6 @@
 import { getRifaStartNumber, type Rifa } from "@/app/models/rifa";
 import { formatTicketNumber } from "@/app/models/ticket";
+import { parseBoldSegments, type RichTextSegment } from "@/lib/rich-text";
 
 export const RIFA_IMAGE_WIDTH = 1080;
 export const RIFA_IMAGE_HEIGHT = 1380;
@@ -22,6 +23,7 @@ const TABLE_GAP = 24;
 const TABLE_BOTTOM = RIFA_IMAGE_HEIGHT - 60;
 const CELL_GAP = 6;
 const SOLD_COLOR = "#1D4ED8";
+const SOLD_TEXT_COLOR = "#C7D7FE";
 
 interface FittedText {
 	fontSize: number;
@@ -29,8 +31,8 @@ interface FittedText {
 	lines: string[];
 }
 
-interface PositionedLine {
-	text: string;
+interface RichLine {
+	runs: RichTextSegment[];
 	x: number;
 	y: number;
 }
@@ -111,79 +113,136 @@ function fitText(
 	return fitted ?? { fontSize: options.minFontSize, lineHeight: options.minFontSize + 2, lines: [] };
 }
 
+const FONT_FAMILY = "Arial, sans-serif";
+
+function fontFor(fontSize: number, bold: boolean): string {
+	return `${bold ? 700 : 400} ${fontSize}px ${FONT_FAMILY}`;
+}
+
+function measureStyledText(ctx: CanvasRenderingContext2D, text: string, fontSize: number, bold: boolean): number {
+	ctx.font = fontFor(fontSize, bold);
+	return ctx.measureText(text).width;
+}
+
+function addStyledRun(runs: RichTextSegment[], text: string, bold: boolean) {
+	if (!text) return;
+	const last = runs[runs.length - 1];
+	if (last && last.bold === bold) {
+		last.text += text;
+	} else {
+		runs.push({ text, bold });
+	}
+}
+
+function trimTrailingWhitespace(runs: RichTextSegment[]): RichTextSegment[] {
+	const copy = runs.map((run) => ({ ...run }));
+	while (copy.length) {
+		const last = copy[copy.length - 1];
+		if (!last) break;
+		last.text = last.text.replace(/\s+$/, "");
+		if (last.text) break;
+		copy.pop();
+	}
+	return copy;
+}
+
 /**
- * Coloca el texto a la derecha de la imagen y, cuando la línea siguiente ya queda
- * por debajo del cuadro, continúa usando todo el ancho disponible.
+ * Coloca el texto a la derecha de la imagen. Solo cuando empieza un nuevo párrafo
+ * (salto de línea) y ya está por debajo del cuadro, continúa usando todo el ancho.
+ * Dentro de un mismo párrafo no cambia de columna aunque pase el borde inferior.
  */
-function layoutFlowingText(
+function layoutRichText(
 	ctx: CanvasRenderingContext2D,
 	text: string,
 	startX: number,
 	startY: number,
 	lineHeight: number,
+	fontSize: number,
 	narrowWidth: number,
 	fullWidth: number,
 	fullX: number,
 	imageBottom: number
-): { lines: PositionedLine[]; height: number; } {
-	const lines: PositionedLine[] = [];
+): { lines: RichLine[]; height: number; } {
+	const lines: RichLine[] = [];
 	let y = startY;
 
-	const lineX = (lineY: number) => lineY < imageBottom ? startX : fullX;
-	const lineWidth = (lineY: number) => lineY < imageBottom ? narrowWidth : fullWidth;
-
 	for (const paragraph of text.split(/\r?\n/)) {
-		const words = paragraph.trim().split(/\s+/).filter(Boolean);
-		if (!words.length) {
-			lines.push({ text: "", x: lineX(y), y });
-			y += lineHeight;
-			continue;
+		// El ancho se decide al iniciar el párrafo y se mantiene hasta el próximo salto.
+		const paragraphX = y < imageBottom ? startX : fullX;
+		const paragraphWidth = y < imageBottom ? narrowWidth : fullWidth;
+		const tokens: { text: string; bold: boolean; whitespace: boolean; }[] = [];
+
+		for (const segment of parseBoldSegments(paragraph)) {
+			for (const piece of segment.text.match(/\s+|\S+/g) ?? []) {
+				tokens.push({ text: piece, bold: segment.bold, whitespace: /^\s+$/.test(piece) });
+			}
 		}
 
-		let current = "";
-		for (const word of words) {
-			const x = lineX(y);
-			const width = lineWidth(y);
-			const candidate = current ? `${current} ${word}` : word;
+		let current: RichTextSegment[] = [];
+		let currentWidth = 0;
 
-			if (ctx.measureText(candidate).width <= width) {
-				current = candidate;
+		const flushLine = (allowBlank: boolean) => {
+			const trimmed = trimTrailingWhitespace(current);
+			if (trimmed.length) {
+				lines.push({ runs: trimmed, x: paragraphX, y });
+			} else if (allowBlank) {
+				lines.push({ runs: [], x: paragraphX, y });
+			}
+			y += lineHeight;
+			current = [];
+			currentWidth = 0;
+		};
+
+		for (const token of tokens) {
+			if (token.whitespace) {
+				if (!current.length) continue;
+				addStyledRun(current, token.text, token.bold);
+				currentWidth += measureStyledText(ctx, token.text, fontSize, token.bold);
 				continue;
 			}
 
-			if (current) {
-				lines.push({ text: current, x, y });
-				y += lineHeight;
-				current = "";
-			}
-
-			if (ctx.measureText(word).width <= lineWidth(y)) {
-				current = word;
+			const wordWidth = measureStyledText(ctx, token.text, fontSize, token.bold);
+			if (currentWidth + wordWidth <= paragraphWidth) {
+				addStyledRun(current, token.text, token.bold);
+				currentWidth += wordWidth;
 				continue;
 			}
 
-			let chunk = "";
-			for (const char of word) {
-				const chunkX = lineX(y);
-				const chunkWidth = lineWidth(y);
-				if (chunk && ctx.measureText(chunk + char).width > chunkWidth) {
-					lines.push({ text: chunk, x: chunkX, y });
-					y += lineHeight;
-					chunk = char;
-				} else {
-					chunk += char;
+			if (current.length) {
+				flushLine(false);
+			}
+
+			if (wordWidth <= paragraphWidth) {
+				addStyledRun(current, token.text, token.bold);
+				currentWidth = wordWidth;
+				continue;
+			}
+
+			for (const char of token.text) {
+				const charWidth = measureStyledText(ctx, char, fontSize, token.bold);
+				if (currentWidth + charWidth > paragraphWidth && current.length) {
+					flushLine(false);
 				}
+				addStyledRun(current, char, token.bold);
+				currentWidth += charWidth;
 			}
-			current = chunk;
 		}
 
-		if (current) {
-			lines.push({ text: current, x: lineX(y), y });
-			y += lineHeight;
-		}
+		flushLine(true);
 	}
 
 	return { lines, height: y - startY };
+}
+
+function drawRichLines(ctx: CanvasRenderingContext2D, lines: RichLine[], fontSize: number) {
+	for (const line of lines) {
+		let x = line.x;
+		for (const run of line.runs) {
+			ctx.font = fontFor(fontSize, run.bold);
+			ctx.fillText(run.text, x, line.y);
+			x += ctx.measureText(run.text).width;
+		}
+	}
 }
 
 /** La imagen se obtiene por una ruta local para evitar canvas contaminado por CORS. */
@@ -285,7 +344,7 @@ function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers:
 			ctx.stroke();
 		}
 
-		ctx.fillStyle = isSold ? "#FFFFFF" : "#1F2937";
+		ctx.fillStyle = isSold ? SOLD_TEXT_COLOR : "#1F2937";
 		ctx.fillText(formatTicketNumber(ticketNumber), x + cellSize / 2, y + cellSize / 2 + 1);
 	}
 }
@@ -309,7 +368,8 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	// La imagen siempre queda alineada arriba, a la misma altura que el título.
 	drawTitleImage(ctx, bitmap, PADDING, HEADER_TEXT_TOP, HEADER_IMAGE_SIZE);
 
-	const titleFit = fitText(ctx, rifa.title, HEADER_TEXT_WIDTH, 120, {
+	const titleText = rifa.title.replace(/\*\*/g, "");
+	const titleFit = fitText(ctx, titleText, HEADER_TEXT_WIDTH, 120, {
 		maxFontSize: 34,
 		minFontSize: 18,
 		fontWeight: 700,
@@ -331,17 +391,17 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	// Se elige la fuente más grande que quepa en el máximo del 50%; si el texto es
 	// corto la cabecera se queda con lo que necesita y la tabla gana espacio.
 	let descriptionFontSize = 12;
-	let descriptionLines: PositionedLine[] = [];
+	let descriptionLines: RichLine[] = [];
 	let descriptionHeight = 0;
 	for (let fontSize = 24; fontSize >= 9; fontSize--) {
 		const lineHeight = Math.max(fontSize + 2, Math.round(fontSize * 1.35));
-		ctx.font = `400 ${fontSize}px Arial, sans-serif`;
-		const layout = layoutFlowingText(
+		const layout = layoutRichText(
 			ctx,
 			description,
 			HEADER_TEXT_X,
 			descriptionStartY,
 			lineHeight,
+			fontSize,
 			HEADER_TEXT_WIDTH,
 			INNER_WIDTH,
 			PADDING,
@@ -356,8 +416,7 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	}
 
 	ctx.fillStyle = hasDescription ? "#374151" : "#9CA3AF";
-	ctx.font = `400 ${descriptionFontSize}px Arial, sans-serif`;
-	descriptionLines.forEach((line) => ctx.fillText(line.text, line.x, line.y));
+	drawRichLines(ctx, descriptionLines, descriptionFontSize);
 
 	const textBottom = Math.max(HEADER_IMAGE_BOTTOM, descriptionStartY + descriptionHeight);
 	const headerBottom = Math.min(HEADER_MAX_BOTTOM, textBottom + HEADER_BOTTOM_PADDING);

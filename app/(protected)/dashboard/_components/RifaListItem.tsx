@@ -1,6 +1,7 @@
 import { RifaListItemBadges } from "@/app/(protected)/dashboard/_components/RifaListItemBadges";
 import { RifaTitleImage } from "@/app/(protected)/_components/RifaTitleImage";
 import { Rifa, RifaSummary } from "@/app/models/rifa";
+import { RichText } from "@/components/RichText";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,8 +18,8 @@ export async function RifaListItem({ rifa }: RifaListItemProps) {
 				<div className="flex flex-col justify-center grow min-w-0 gap-4">
 					<h3 className="text-2xl font-medium truncate">{rifa.name}</h3>
 					<div className="flex flex-col gap-2">
-						<h4 className="font-medium leading-0">{rifa.title}</h4>
-						<p className="text-neutral-500 truncate">{rifa.body}</p>
+						<h4 className="font-medium leading-0"><RichText text={rifa.title} /></h4>
+						<p className="text-neutral-500 truncate"><RichText text={rifa.body} /></p>
 					</div>
 					<div className="flex md:hidden gap-2 flex-wrap">
 						<RifaListItemBadges rifa={rifa} compact />
