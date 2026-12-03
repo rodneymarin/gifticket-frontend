@@ -90,7 +90,7 @@ NEXT_PUBLIC_API_URL=http://localhost:5001
 BLOB_READ_WRITE_TOKEN=vercel_blob_rw_your-token
 ```
 
-`BLOB_READ_WRITE_TOKEN` is used only on the server (in `/api/upload`) — never expose it with a `NEXT_PUBLIC_` prefix. `.env.local` is git-ignored; in Vercel, define both variables in the project settings. The app needs a running Gifticket API (Node.js/Express + MongoDB) to function, plus a Vercel Blob store for image uploads. Images stored previously in ImageKit should be re-uploaded so their URLs point to Vercel Blob.
+`BLOB_READ_WRITE_TOKEN` is used only on the server (in `/api/upload`) — never expose it with a `NEXT_PUBLIC_` prefix. `.env.local` is git-ignored; in Vercel, define both variables in the project settings. The app needs a running Gifticket API (Node.js/Express + MongoDB) to function, plus a Vercel Blob store for image uploads.
 
 ---
 
