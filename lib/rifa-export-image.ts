@@ -147,6 +147,29 @@ function trimTrailingWhitespace(runs: RichTextSegment[]): RichTextSegment[] {
 }
 
 /**
+ * Divide el texto en párrafos conservando el estilo de cada segmento. La negrita
+ * se detecta sobre el texto completo, así que puede continuar entre saltos de línea.
+ */
+function parseRichParagraphs(text: string): RichTextSegment[][] {
+	const paragraphs: RichTextSegment[][] = [[]];
+
+	for (const segment of parseBoldSegments(text)) {
+		const parts = segment.text.split(/\r?\n/);
+		parts.forEach((part, index) => {
+			if (index > 0) {
+				paragraphs.push([]);
+			}
+			if (!part) {
+				return;
+			}
+			addStyledRun(paragraphs[paragraphs.length - 1] as RichTextSegment[], part, segment.bold);
+		});
+	}
+
+	return paragraphs;
+}
+
+/**
  * Coloca el texto a la derecha de la imagen. Solo cuando empieza un nuevo párrafo
  * (salto de línea) y ya está por debajo del cuadro, continúa usando todo el ancho.
  * Dentro de un mismo párrafo no cambia de columna aunque pase el borde inferior.
@@ -166,13 +189,13 @@ function layoutRichText(
 	const lines: RichLine[] = [];
 	let y = startY;
 
-	for (const paragraph of text.split(/\r?\n/)) {
+	for (const paragraphRuns of parseRichParagraphs(text)) {
 		// El ancho se decide al iniciar el párrafo y se mantiene hasta el próximo salto.
 		const paragraphX = y < imageBottom ? startX : fullX;
 		const paragraphWidth = y < imageBottom ? narrowWidth : fullWidth;
 		const tokens: { text: string; bold: boolean; whitespace: boolean; }[] = [];
 
-		for (const segment of parseBoldSegments(paragraph)) {
+		for (const segment of paragraphRuns) {
 			for (const piece of segment.text.match(/\s+|\S+/g) ?? []) {
 				tokens.push({ text: piece, bold: segment.bold, whitespace: /^\s+$/.test(piece) });
 			}
