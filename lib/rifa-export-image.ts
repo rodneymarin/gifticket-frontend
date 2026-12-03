@@ -7,10 +7,9 @@ export const RIFA_IMAGE_HEIGHT = 1380;
 const PADDING = 48;
 const INNER_WIDTH = RIFA_IMAGE_WIDTH - PADDING * 2;
 
-// El bloque de cabecera (imagen + título + descripción) ocupa 1/3 de la altura.
+// El bloque de cabecera (imagen + título + descripción) ocupa 1/2 de la altura.
 const HEADER_TOP = 32;
-const HEADER_BOTTOM = Math.round(RIFA_IMAGE_HEIGHT / 3);
-const HEADER_HEIGHT = HEADER_BOTTOM - HEADER_TOP;
+const HEADER_BOTTOM = Math.round(RIFA_IMAGE_HEIGHT / 2);
 const HEADER_IMAGE_SIZE = 250; // <= 1/4 del ancho (270 px)
 const HEADER_GAP = 24;
 const HEADER_TEXT_X = PADDING + HEADER_IMAGE_SIZE + HEADER_GAP;
@@ -224,7 +223,8 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	ctx.textAlign = "left";
 
 	const bitmap = await loadTitleImage(rifa.titleImage);
-	drawTitleImage(ctx, bitmap, PADDING, HEADER_TOP + (HEADER_HEIGHT - HEADER_IMAGE_SIZE) / 2, HEADER_IMAGE_SIZE);
+	// La imagen siempre queda alineada arriba, a la misma altura que el título.
+	drawTitleImage(ctx, bitmap, PADDING, HEADER_TEXT_TOP, HEADER_IMAGE_SIZE);
 
 	const titleFit = fitText(ctx, rifa.title, HEADER_TEXT_WIDTH, 120, {
 		maxFontSize: 34,
