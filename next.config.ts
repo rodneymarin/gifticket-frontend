@@ -4,9 +4,8 @@ const nextConfig: NextConfig = {
 	/* config options here */
 	images: {
 		remotePatterns: [
-			new URL("https://ik.imagekit.io/rodneymarin/**"),
+			{ protocol: "https", hostname: "**.public.blob.vercel-storage.com" },
 		],
-		//domains: ["https://ik.imagekit.io"],
 	},
 	// async rewrites() {
 	// 	return [

@@ -22,7 +22,7 @@ Full administrative CRUD: create, read, update, and delete raffles and their ass
 Signup and login flow backed by an access/refresh token cookie session, with route protection for the dashboard and raffle pages.
 
 **Image hosting**
-Raffle images uploaded and optimized through [ImageKit](https://imagekit.io), using a signed server-side auth endpoint.
+Raffle images are uploaded through a server-side route to [Vercel Blob](https://vercel.com/docs/vercel-blob) and delivered from the same store.
 
 **Polish**
 Dark/light theme, shadcn/ui components, toasts, and responsive layouts built with Tailwind CSS.
@@ -36,7 +36,7 @@ Dark/light theme, shadcn/ui components, toasts, and responsive layouts built wit
 | Frontend | [Next.js](https://nextjs.org) 16 (App Router) · React 19 · TypeScript |
 | Styling & UI | Tailwind CSS v4 · [shadcn/ui](https://ui.shadcn.com) (Radix UI) · lucide-react · sonner · next-themes |
 | Forms & validation | react-hook-form · zod |
-| Media | [ImageKit](https://imagekit.io) (`@imagekit/next`) — uploads, optimization, and delivery |
+| Media | [Vercel Blob](https://vercel.com/docs/vercel-blob) (`@vercel/blob`) — uploads and delivery through a server-side route |
 | Backend | Node.js + Express + MongoDB — [gifticket-backend](https://github.com/rodneymarin/gifticket-backend) |
 
 The backend is a standalone Node.js/Express + MongoDB service ([gifticket-backend](https://github.com/rodneymarin/gifticket-backend)) consumed via REST. The frontend talks to it through typed fetch wrappers (`lib/cliente-fetch.ts`, `lib/server-fetch.ts`), with the API base URL injected as an environment variable.
@@ -50,7 +50,7 @@ gifticket-frontend/
 ├── app/
 │   ├── (public)/           # Public routes: home, login, signup
 │   ├── (protected)/        # Auth-gated routes: dashboard, raffle pages
-│   ├── api/imgauth/        # ImageKit signed-upload endpoint (server-side)
+│   ├── api/upload/         # Vercel Blob upload endpoint (server-side)
 │   ├── actions/            # Next.js server actions (auth, raffles)
 │   ├── context/            # React context (session state)
 │   └── models/             # Domain models: raffle, ticket, user
@@ -58,7 +58,7 @@ gifticket-frontend/
 ├── lib/                    # Fetch wrappers & utilities
 ├── public/                 # Static assets
 ├── proxy.ts                # Route-protection middleware (cookies / tokens)
-├── next.config.ts          # Next.js config (ImageKit remote images)
+├── next.config.ts          # Next.js config (Vercel Blob remote images)
 └── components.json         # shadcn/ui configuration
 ```
 
@@ -79,16 +79,14 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ### Environment variables
 
-Create a `.env` file at the root:
+Copy `.env.example` to `.env.local` at the root and fill in your values:
 
 ```env
-NEXT_PUBLIC_API_URL=https://your-api-url
-NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY=your-public-key
-NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT=https://ik.imagekit.io/your-endpoint
-IMAGEKIT_PRIVATE_KEY=your-private-key
+NEXT_PUBLIC_API_URL=http://localhost:5001
+BLOB_READ_WRITE_TOKEN=vercel_blob_rw_your-token
 ```
 
-The app needs a running Gifticket API (Node.js/Express + MongoDB) to function, plus an ImageKit account for image uploads.
+`BLOB_READ_WRITE_TOKEN` is used only on the server (in `/api/upload`) — never expose it with a `NEXT_PUBLIC_` prefix. `.env.local` is git-ignored; in Vercel, define both variables in the project settings. The app needs a running Gifticket API (Node.js/Express + MongoDB) to function, plus a Vercel Blob store for image uploads. Images stored previously in ImageKit should be re-uploaded so their URLs point to Vercel Blob.
 
 ---
 

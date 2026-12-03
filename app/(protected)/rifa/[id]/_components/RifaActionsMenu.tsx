@@ -8,16 +8,12 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { upload, UploadOptions } from "@imagekit/next";
 import { Ellipsis, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { v4 } from "uuid";
 import z from "zod";
-
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY;
 
 const formRifaTextSchema = z.object({
 	name: z.string().min(3, "Nombre de rifa debe tener al menos 3 carácteres").max(50, "Nombre de rifa debe tener máximo 50 carácteres"),
@@ -41,18 +37,6 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 		mode: "onSubmit"
 	});
 
-	async function imageAuthenticator() {
-		try {
-			const result = await fetch("/api/imgauth");
-			if (result.ok) {
-				return await result.json();
-			}
-		} catch (e) {
-			throw new Error("Error al obtener la autenticación de la imagen");
-		}
-
-	}
-
 	function initTextForm() {
 		if (isUpdateTextDialogOpen) {
 			form.reset({
@@ -69,33 +53,39 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 	}
 
 	async function handleFileChange() {
-		setIsUploadingImage(true);
 		const file = fileInputRef.current?.files?.[0];
-		if (file) {
-			const { token, signature, expire } = await imageAuthenticator();
-			const fileExtension = file.name.split(".").pop();
-			const newFileName = `${v4()}.${fileExtension}`;
-			const uploadOptions: UploadOptions = {
-				file,
-				fileName: newFileName,
-				token: token,
-				signature: signature,
-				expire: expire,
-				publicKey: PUBLIC_KEY as string,
-			};
-			try {
-				const response = await upload(uploadOptions);
-				const actionResponse = await updateRifa({ titleImage: response.filePath }, rifa.id);
-				if (!actionResponse) {
-					throw new Error("Error al actualizar la rifa");
-				}
-			} catch (e) {
-				console.log(e);
-				toast.error("Error al subir la imagen");
-				//setIsUploading(false);
-			}
+		if (!file) {
+			return;
 		}
-		//setIsUploadingImage(false);
+
+		setIsUploadingImage(true);
+		try {
+			const formData = new FormData();
+			formData.append("file", file);
+
+			const uploadResponse = await fetch("/api/upload", {
+				method: "POST",
+				body: formData,
+			});
+			if (!uploadResponse.ok) {
+				throw new Error("Error al subir la imagen");
+			}
+
+			const { url } = await uploadResponse.json() as { url: string };
+			const actionResponse = await updateRifa({ titleImage: url }, rifa.id);
+			if (!actionResponse) {
+				throw new Error("Error al actualizar la rifa");
+			}
+			toast.success("Imagen actualizada");
+		} catch (e) {
+			console.log(e);
+			toast.error("Error al subir la imagen");
+		} finally {
+			if (fileInputRef.current) {
+				fileInputRef.current.value = "";
+			}
+			setIsUploadingImage(false);
+		}
 	}
 
 	async function handleDeleteRifa() {
