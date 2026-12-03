@@ -23,7 +23,7 @@ const TABLE_GAP = 24;
 const TABLE_BOTTOM = RIFA_IMAGE_HEIGHT - 60;
 const CELL_GAP = 6;
 const SOLD_COLOR = "#1D4ED8";
-const SOLD_TEXT_COLOR = "#C7D7FE";
+const SOLD_TEXT_COLOR = "#8FAEF0";
 
 interface FittedText {
 	fontSize: number;
