@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
 		const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
 		const blob = await put(`rifas/${crypto.randomUUID()}.${extension}`, file, {
-			access: "public",
+			access: "private",
 			contentType: file.type,
 			addRandomSuffix: false,
 		});

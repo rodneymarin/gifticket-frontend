@@ -22,7 +22,7 @@ Full administrative CRUD: create, read, update, and delete raffles and their ass
 Signup and login flow backed by an access/refresh token cookie session, with route protection for the dashboard and raffle pages.
 
 **Image hosting**
-Raffle images are uploaded through a server-side route to [Vercel Blob](https://vercel.com/docs/vercel-blob) and delivered from the same store.
+Raffle images are uploaded through a server-side route to a private [Vercel Blob](https://vercel.com/docs/vercel-blob) store and delivered through a server-side proxy, so the write token never reaches the browser.
 
 **Story export**
 Download the whole raffle as a 1080 × 1380 image (PNG or JPG) with the picture and title on top, the description below, and every ticket number in a single grid — sold tickets highlighted in blue — ready to share in social stories.

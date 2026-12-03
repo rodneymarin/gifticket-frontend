@@ -24,14 +24,12 @@ interface RifaTitleImageProps extends VariantProps<typeof rifaTitleImageVariants
 }
 
 export function RifaTitleImage({ src, variant = "default", children }: RifaTitleImageProps) {
-	// if (!src) {
-	// 	return <Grid3x3 className={cn(rifaTitleImageVariants({ variant }), "text-neutral-200")} strokeWidth={0.5} />;
-	// }
+	const imageSrc = src ? `/api/rifa-image/${encodeURIComponent(src)}` : undefined;
 
 	return (
 		<div className="flex flex-col gap-2 shrink-0">
-			{src ? (
-				<Image src={src} width={500} height={500} alt="Rifa image" className={cn(rifaTitleImageVariants({ variant }))} />
+			{imageSrc ? (
+				<Image src={imageSrc} width={500} height={500} alt="Rifa image" className={cn(rifaTitleImageVariants({ variant }))} />
 			) : (
 				<Grid3x3 className={cn(rifaTitleImageVariants({ variant }), "text-neutral-200")} strokeWidth={0.5} />
 			)}

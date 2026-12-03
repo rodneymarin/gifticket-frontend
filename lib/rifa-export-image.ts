@@ -84,7 +84,7 @@ async function loadTitleImage(src: string | undefined): Promise<ImageBitmap | nu
 	}
 
 	try {
-		const response = await fetch(`/api/rifa-image?url=${encodeURIComponent(src)}`);
+		const response = await fetch(`/api/rifa-image/${encodeURIComponent(src)}`);
 		if (!response.ok) {
 			return null;
 		}
@@ -168,7 +168,7 @@ function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers:
 
 	const columns = bestColumns;
 	const rows = Math.ceil(total / columns);
-	const cellSize = Math.floor(Math.min(bestCellSize, 76));
+	const cellSize = Math.floor(Math.min(bestCellSize, 140));
 	const gridWidth = columns * cellSize + (columns - 1) * CELL_GAP;
 	const gridHeight = rows * cellSize + (rows - 1) * CELL_GAP;
 	const startX = (RIFA_IMAGE_WIDTH - gridWidth) / 2;

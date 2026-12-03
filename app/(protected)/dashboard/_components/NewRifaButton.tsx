@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle, Plus } from "lucide-react";
-import { use, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
@@ -25,6 +26,7 @@ interface NewRifaButtonProps {
 }
 
 export function NewRifaButton({ }: NewRifaButtonProps) {
+	const router = useRouter();
 	const [isNewRifaOpen, setIsNewRifaOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
 	const form = useForm<z.infer<typeof formNewRifaSchema>>({
@@ -58,6 +60,7 @@ export function NewRifaButton({ }: NewRifaButtonProps) {
 		} else {
 			toast.success("Nueva rifa creada");
 			setIsNewRifaOpen(false);
+			router.refresh();
 		}
 	}
 
