@@ -1,6 +1,7 @@
 "use client";
 import { removeRifa, updateRifa } from "@/app/actions/rifas-actions";
-import { Partial_Rifa, Rifa } from "@/app/models/rifa";
+import { getRifaStartNumber, Partial_Rifa, Rifa } from "@/app/models/rifa";
+import { StartNumberField } from "@/components/StartNumberField";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -18,7 +19,8 @@ import z from "zod";
 const formRifaTextSchema = z.object({
 	name: z.string().min(3, "Nombre de rifa debe tener al menos 3 carácteres").max(50, "Nombre de rifa debe tener máximo 50 carácteres"),
 	title: z.string().min(3, "El título debe tener al menos 3 carácteres").max(150, "El título debe tener máximo 150 carácteres"),
-	body: z.string().optional()
+	body: z.string().optional(),
+	startNumber: z.union([z.literal(0), z.literal(1)])
 });
 
 interface RifaActionMenuProps {
@@ -27,6 +29,7 @@ interface RifaActionMenuProps {
 
 export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 	const router = useRouter();
+	const hasSoldTickets = (rifa.tickets?.length ?? 0) > 0;
 	const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -42,7 +45,8 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 			form.reset({
 				name: rifa.name,
 				title: rifa.title,
-				body: rifa.body
+				body: rifa.body,
+				startNumber: getRifaStartNumber(rifa)
 			});
 		}
 		setIsUpdatingText(false);
@@ -104,7 +108,8 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 		const rifaToUpdate: Partial_Rifa = {
 			name: data.name,
 			title: data.title,
-			body: data.body
+			body: data.body,
+			startNumber: data.startNumber
 		};
 		const isUpdated = await updateRifa(rifaToUpdate, rifa.id);
 		if (!isUpdated) {
@@ -191,6 +196,18 @@ export function RifaActionsMenu({ rifa }: RifaActionMenuProps) {
 								<FieldLabel htmlFor="body">Contenido</FieldLabel>
 								<Textarea id="body" {...form.register("body")} />
 								{form.formState.errors.body?.message && <FieldError>{form.formState.errors.body?.message}</FieldError>}
+							</Field>
+							<Field>
+								<FieldLabel>Numeración inicial</FieldLabel>
+								<StartNumberField
+									value={form.watch("startNumber")}
+									onChange={(value) => form.setValue("startNumber", value, { shouldValidate: true })}
+									disabled={hasSoldTickets}
+									description={hasSoldTickets
+										? "No se puede cambiar porque la rifa ya tiene tickets vendidos."
+										: "Puedes cambiarla mientras no haya tickets vendidos."}
+								/>
+								{form.formState.errors.startNumber?.message && <FieldError>{form.formState.errors.startNumber.message}</FieldError>}
 							</Field>
 						</FieldGroup>
 						<DialogFooter>

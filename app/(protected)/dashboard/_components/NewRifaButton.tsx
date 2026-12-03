@@ -1,6 +1,7 @@
 "use client";
 import { createRifa } from "@/app/actions/rifas-actions";
 import { Partial_Rifa } from "@/app/models/rifa";
+import { StartNumberField } from "@/components/StartNumberField";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -16,7 +17,8 @@ import z from "zod";
 
 const formNewRifaSchema = z.object({
 	name: z.string().min(3, "Nombre de rifa debe tener al menos 3 carácteres").max(50, "Nombre de rifa debe tener máximo 50 carácteres"),
-	maxNumber: z.number().min(10, "Rifa debe tener al menos 10 números").max(100, "Rifa debe tener.maxcdn 100 números"),
+	maxNumber: z.number().min(10, "Rifa debe tener al menos 10 números").max(100, "Rifa debe tener máximo 100 números"),
+	startNumber: z.union([z.literal(0), z.literal(1)]),
 	title: z.string().min(3, "Título debe tener al menos 3 carácteres").max(150, "Título máximo 150 carácteres"),
 	body: z.string(),
 });
@@ -39,6 +41,7 @@ export function NewRifaButton({ }: NewRifaButtonProps) {
 			form.reset({
 				name: "",
 				maxNumber: 10,
+				startNumber: 1,
 				title: "",
 				body: ""
 			});
@@ -52,6 +55,7 @@ export function NewRifaButton({ }: NewRifaButtonProps) {
 			name: data.name,
 			title: data.title,
 			maxNumber: data.maxNumber,
+			startNumber: data.startNumber,
 		};
 		if (data.body) rifaToUpdate.body = data.body;
 		const isUpdated = await createRifa(rifaToUpdate);
@@ -101,6 +105,15 @@ export function NewRifaButton({ }: NewRifaButtonProps) {
 								<FieldLabel>Cantidad de tickets</FieldLabel>
 								<Input {...form.register("maxNumber", { valueAsNumber: true })} type="number" />
 								{form.formState.errors.maxNumber?.message && <FieldError>{form.formState.errors.maxNumber?.message}</FieldError>}
+							</Field>
+							<Field>
+								<FieldLabel>Numeración inicial</FieldLabel>
+								<StartNumberField
+									value={form.watch("startNumber")}
+									onChange={(value) => form.setValue("startNumber", value, { shouldValidate: true })}
+									description="Elige si la rifa comienza en 00 o en 01."
+								/>
+								{form.formState.errors.startNumber?.message && <FieldError>{form.formState.errors.startNumber.message}</FieldError>}
 							</Field>
 						</FieldGroup>
 						<DialogFooter>

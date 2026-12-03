@@ -1,4 +1,5 @@
-import type { Rifa } from "@/app/models/rifa";
+import { getRifaStartNumber, type Rifa } from "@/app/models/rifa";
+import { formatTicketNumber } from "@/app/models/ticket";
 
 export const RIFA_IMAGE_WIDTH = 1080;
 export const RIFA_IMAGE_HEIGHT = 1380;
@@ -150,6 +151,7 @@ function drawProgress(ctx: CanvasRenderingContext2D, soldCount: number, total: n
 
 function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers: Set<number>) {
 	const total = rifa.maxNumber;
+	const startNumber = getRifaStartNumber(rifa);
 	const availableWidth = INNER_WIDTH;
 	const availableHeight = TABLE_BOTTOM - TABLE_TOP;
 
@@ -181,7 +183,7 @@ function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers:
 	ctx.textBaseline = "middle";
 
 	for (let index = 0; index < total; index++) {
-		const ticketNumber = index + 1;
+		const ticketNumber = startNumber + index;
 		const x = startX + (index % columns) * (cellSize + CELL_GAP);
 		const y = startY + Math.floor(index / columns) * (cellSize + CELL_GAP);
 		const isSold = soldNumbers.has(ticketNumber);
@@ -197,7 +199,7 @@ function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers:
 		}
 
 		ctx.fillStyle = isSold ? "#FFFFFF" : "#1F2937";
-		ctx.fillText(String(ticketNumber), x + cellSize / 2, y + cellSize / 2 + 1);
+		ctx.fillText(formatTicketNumber(ticketNumber), x + cellSize / 2, y + cellSize / 2 + 1);
 	}
 }
 

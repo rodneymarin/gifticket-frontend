@@ -1,6 +1,7 @@
 "use client";
 import { updateRifa } from "@/app/actions/rifas-actions";
 import { type Partial_Rifa, Rifa } from "@/app/models/rifa";
+import { formatTicketNumber } from "@/app/models/ticket";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -62,7 +63,7 @@ export function TicketCard({ rifa, ticketNumber, isSold }: TicketCardProps) {
 					isSold && "border-primary/20 bg-primary/20",
 					isLoading ? "pointer-events-none" : isSold ? "hover:bg-primary/50 cursor-pointer" : "cursor-pointer hover:border-primary hover:ring-1 hover:ring-primary/50 hover:bg-primary/10"
 				)} >
-					<p className={`text-lg font-semibold text-foreground`}>{ticketNumber}</p>
+					<p className={`text-lg font-semibold text-foreground`}>{formatTicketNumber(ticketNumber)}</p>
 					{isSold && !isLoading && <Badge size="sm" variant="outline" className="absolute top-1 right-1 border-primary text-primary">Vendido</Badge>}
 					{isLoading && <LoaderCircle className="absolute top-1 right-1 animate-spin shrink-0 text-primary" size={16} />}
 				</div>

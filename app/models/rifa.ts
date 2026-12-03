@@ -4,6 +4,7 @@ export interface RifaSummary {
 	id: string;
 	name: string;
 	maxNumber: number;
+	startNumber?: 0 | 1;
 	disabled: boolean;
 	title: string;
 	body?: string;
@@ -23,4 +24,9 @@ export interface Rifa extends Omit<RifaSummary, "soldTickets"> {
 	tickets?: Ticket[];
 }
 
-export type Partial_Rifa = Partial<Omit<Rifa, "id">>; 
+export type Partial_Rifa = Partial<Omit<Rifa, "id">>;
+
+/** Las rifas antiguas sin el campo se comportan como numeración desde 01. */
+export function getRifaStartNumber(rifa: Pick<RifaSummary, "startNumber">): 0 | 1 {
+	return rifa.startNumber === 0 ? 0 : 1;
+} 
