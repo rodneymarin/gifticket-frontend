@@ -28,7 +28,7 @@ export default async function RifaPage({ params }: Readonly<{ params: Promise<{ 
 				<RifaTitleImage src={rifa.titleImage} variant="large" />
 				<div className="flex flex-col gap-2 pt-2 grow">
 					<h3 className="text-2xl leading-tight font-medium">{rifa.title}</h3>
-					<p className="flex flex-col grow">{rifa.body}</p>
+					<p className="flex flex-col grow whitespace-pre-line break-words">{rifa.body}</p>
 				</div>
 			</div>
 			<TicketList maxNumber={rifa.maxNumber} rifa={rifa} />

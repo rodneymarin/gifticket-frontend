@@ -241,14 +241,15 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	});
 
 	textY += 12;
-	const description = rifa.body?.trim() || "Sin descripción";
+	const hasDescription = Boolean(rifa.body?.trim());
+	const description = hasDescription ? rifa.body as string : "Sin descripción";
 	const descriptionFit = fitText(ctx, description, HEADER_TEXT_WIDTH, Math.max(20, HEADER_BOTTOM - textY - 8), {
 		maxFontSize: 24,
 		minFontSize: 9,
 		fontWeight: 400,
 		lineHeightRatio: 1.35,
 	});
-	ctx.fillStyle = rifa.body?.trim() ? "#374151" : "#9CA3AF";
+	ctx.fillStyle = hasDescription ? "#374151" : "#9CA3AF";
 	ctx.font = `400 ${descriptionFit.fontSize}px Arial, sans-serif`;
 	descriptionFit.lines.forEach((line) => {
 		ctx.fillText(line, HEADER_TEXT_X, textY);
