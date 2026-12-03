@@ -1,4 +1,5 @@
 import { RifaTitleImage } from "@/app/(protected)/_components/RifaTitleImage";
+import { ExportRifaImageButton } from "@/app/(protected)/rifa/[id]/_components/ExportRifaImageButton";
 import { RifaActionsMenu } from "@/app/(protected)/rifa/[id]/_components/RifaActionsMenu";
 import { TicketList } from "@/app/(protected)/rifa/[id]/_components/TicketList";
 import { Rifa } from "@/app/models/rifa";
@@ -17,7 +18,10 @@ export default async function RifaPage({ params }: Readonly<{ params: Promise<{ 
 		<div className="flex flex-col w-full gap-5">
 			<div className="flex gap-4 grow items-center justify-between">
 				<a href="/dashboard" className="flex gap-1 items-center text-primary underline cursor-pointer"><ChevronLeft size={16} /> Volver al dashboard</a>
-				<RifaActionsMenu rifa={rifa} />
+				<div className="flex items-center gap-2">
+					<ExportRifaImageButton rifa={rifa} />
+					<RifaActionsMenu rifa={rifa} />
+				</div>
 			</div>
 			<h1 className="text-2xl font-semibold truncate grow">{rifa.name}</h1>
 			<div data-slot="rifa-header" className="flex gap-4 w-full p-4 rounded-xl border">

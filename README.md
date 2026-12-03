@@ -24,6 +24,9 @@ Signup and login flow backed by an access/refresh token cookie session, with rou
 **Image hosting**
 Raffle images are uploaded through a server-side route to [Vercel Blob](https://vercel.com/docs/vercel-blob) and delivered from the same store.
 
+**Story export**
+Download the whole raffle as a 1080 × 1380 image (PNG or JPG) with the picture and title on top, the description below, and every ticket number in a single grid — sold tickets highlighted in blue — ready to share in social stories.
+
 **Polish**
 Dark/light theme, shadcn/ui components, toasts, and responsive layouts built with Tailwind CSS.
 
@@ -51,11 +54,12 @@ gifticket-frontend/
 │   ├── (public)/           # Public routes: home, login, signup
 │   ├── (protected)/        # Auth-gated routes: dashboard, raffle pages
 │   ├── api/upload/         # Vercel Blob upload endpoint (server-side)
+│   ├── api/rifa-image/     # Image proxy for the 1080×1380 story export
 │   ├── actions/            # Next.js server actions (auth, raffles)
 │   ├── context/            # React context (session state)
 │   └── models/             # Domain models: raffle, ticket, user
 ├── components/             # UI components (shadcn/ui)
-├── lib/                    # Fetch wrappers & utilities
+├── lib/                    # Fetch wrappers, utilities & story image renderer
 ├── public/                 # Static assets
 ├── proxy.ts                # Route-protection middleware (cookies / tokens)
 ├── next.config.ts          # Next.js config (Vercel Blob remote images)
