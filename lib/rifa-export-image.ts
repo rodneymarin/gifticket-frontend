@@ -7,16 +7,18 @@ export const RIFA_IMAGE_HEIGHT = 1380;
 const PADDING = 48;
 const INNER_WIDTH = RIFA_IMAGE_WIDTH - PADDING * 2;
 
-// El bloque de cabecera (imagen + título + descripción) ocupa 1/2 de la altura.
+// La cabecera (imagen + título + descripción) ocupa como máximo 1/2 de la altura.
 const HEADER_TOP = 32;
-const HEADER_BOTTOM = Math.round(RIFA_IMAGE_HEIGHT / 2);
+const HEADER_MAX_BOTTOM = Math.round(RIFA_IMAGE_HEIGHT / 2);
+const HEADER_BOTTOM_PADDING = 16;
 const HEADER_IMAGE_SIZE = 250; // <= 1/4 del ancho (270 px)
 const HEADER_GAP = 24;
 const HEADER_TEXT_X = PADDING + HEADER_IMAGE_SIZE + HEADER_GAP;
 const HEADER_TEXT_WIDTH = RIFA_IMAGE_WIDTH - PADDING - HEADER_TEXT_X;
 const HEADER_TEXT_TOP = HEADER_TOP + 16;
+const HEADER_IMAGE_BOTTOM = HEADER_TEXT_TOP + HEADER_IMAGE_SIZE;
 
-const TABLE_TOP = HEADER_BOTTOM + 32;
+const TABLE_GAP = 24;
 const TABLE_BOTTOM = RIFA_IMAGE_HEIGHT - 60;
 const CELL_GAP = 6;
 const SOLD_COLOR = "#1D4ED8";
@@ -25,6 +27,12 @@ interface FittedText {
 	fontSize: number;
 	lineHeight: number;
 	lines: string[];
+}
+
+interface PositionedLine {
+	text: string;
+	x: number;
+	y: number;
 }
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
@@ -103,6 +111,81 @@ function fitText(
 	return fitted ?? { fontSize: options.minFontSize, lineHeight: options.minFontSize + 2, lines: [] };
 }
 
+/**
+ * Coloca el texto a la derecha de la imagen y, cuando la línea siguiente ya queda
+ * por debajo del cuadro, continúa usando todo el ancho disponible.
+ */
+function layoutFlowingText(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	startX: number,
+	startY: number,
+	lineHeight: number,
+	narrowWidth: number,
+	fullWidth: number,
+	fullX: number,
+	imageBottom: number
+): { lines: PositionedLine[]; height: number; } {
+	const lines: PositionedLine[] = [];
+	let y = startY;
+
+	const lineX = (lineY: number) => lineY < imageBottom ? startX : fullX;
+	const lineWidth = (lineY: number) => lineY < imageBottom ? narrowWidth : fullWidth;
+
+	for (const paragraph of text.split(/\r?\n/)) {
+		const words = paragraph.trim().split(/\s+/).filter(Boolean);
+		if (!words.length) {
+			lines.push({ text: "", x: lineX(y), y });
+			y += lineHeight;
+			continue;
+		}
+
+		let current = "";
+		for (const word of words) {
+			const x = lineX(y);
+			const width = lineWidth(y);
+			const candidate = current ? `${current} ${word}` : word;
+
+			if (ctx.measureText(candidate).width <= width) {
+				current = candidate;
+				continue;
+			}
+
+			if (current) {
+				lines.push({ text: current, x, y });
+				y += lineHeight;
+				current = "";
+			}
+
+			if (ctx.measureText(word).width <= lineWidth(y)) {
+				current = word;
+				continue;
+			}
+
+			let chunk = "";
+			for (const char of word) {
+				const chunkX = lineX(y);
+				const chunkWidth = lineWidth(y);
+				if (chunk && ctx.measureText(chunk + char).width > chunkWidth) {
+					lines.push({ text: chunk, x: chunkX, y });
+					y += lineHeight;
+					chunk = char;
+				} else {
+					chunk += char;
+				}
+			}
+			current = chunk;
+		}
+
+		if (current) {
+			lines.push({ text: current, x: lineX(y), y });
+			y += lineHeight;
+		}
+	}
+
+	return { lines, height: y - startY };
+}
+
 /** La imagen se obtiene por una ruta local para evitar canvas contaminado por CORS. */
 async function loadTitleImage(src: string | undefined): Promise<ImageBitmap | null> {
 	if (!src || !/^https?:\/\//i.test(src)) {
@@ -153,11 +236,11 @@ function drawTitleImage(ctx: CanvasRenderingContext2D, bitmap: ImageBitmap | nul
 	ctx.restore();
 }
 
-function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers: Set<number>) {
+function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers: Set<number>, tableTop: number) {
 	const total = rifa.maxNumber;
 	const startNumber = getRifaStartNumber(rifa);
 	const availableWidth = INNER_WIDTH;
-	const availableHeight = TABLE_BOTTOM - TABLE_TOP;
+	const availableHeight = TABLE_BOTTOM - tableTop;
 
 	let bestColumns = 1;
 	let bestCellSize = 0;
@@ -178,7 +261,7 @@ function drawTicketTable(ctx: CanvasRenderingContext2D, rifa: Rifa, soldNumbers:
 	const gridWidth = columns * cellSize + (columns - 1) * CELL_GAP;
 	const gridHeight = rows * cellSize + (rows - 1) * CELL_GAP;
 	const startX = (RIFA_IMAGE_WIDTH - gridWidth) / 2;
-	const startY = TABLE_TOP + (availableHeight - gridHeight) / 2;
+	const startY = tableTop + (availableHeight - gridHeight) / 2;
 	const fontSize = Math.max(10, Math.min(30, Math.floor(cellSize * 0.42)));
 	const cornerRadius = Math.min(12, cellSize / 4);
 
@@ -241,23 +324,47 @@ export async function renderRifaImage(rifa: Rifa): Promise<HTMLCanvasElement> {
 	});
 
 	textY += 12;
+	const descriptionStartY = textY;
 	const hasDescription = Boolean(rifa.body?.trim());
 	const description = hasDescription ? rifa.body as string : "Sin descripción";
-	const descriptionFit = fitText(ctx, description, HEADER_TEXT_WIDTH, Math.max(20, HEADER_BOTTOM - textY - 8), {
-		maxFontSize: 24,
-		minFontSize: 9,
-		fontWeight: 400,
-		lineHeightRatio: 1.35,
-	});
+
+	// Se elige la fuente más grande que quepa en el máximo del 50%; si el texto es
+	// corto la cabecera se queda con lo que necesita y la tabla gana espacio.
+	let descriptionFontSize = 12;
+	let descriptionLines: PositionedLine[] = [];
+	let descriptionHeight = 0;
+	for (let fontSize = 24; fontSize >= 9; fontSize--) {
+		const lineHeight = Math.max(fontSize + 2, Math.round(fontSize * 1.35));
+		ctx.font = `400 ${fontSize}px Arial, sans-serif`;
+		const layout = layoutFlowingText(
+			ctx,
+			description,
+			HEADER_TEXT_X,
+			descriptionStartY,
+			lineHeight,
+			HEADER_TEXT_WIDTH,
+			INNER_WIDTH,
+			PADDING,
+			HEADER_IMAGE_BOTTOM
+		);
+		descriptionFontSize = fontSize;
+		descriptionLines = layout.lines;
+		descriptionHeight = layout.height;
+		if (descriptionStartY + layout.height <= HEADER_MAX_BOTTOM - 8) {
+			break;
+		}
+	}
+
 	ctx.fillStyle = hasDescription ? "#374151" : "#9CA3AF";
-	ctx.font = `400 ${descriptionFit.fontSize}px Arial, sans-serif`;
-	descriptionFit.lines.forEach((line) => {
-		ctx.fillText(line, HEADER_TEXT_X, textY);
-		textY += descriptionFit.lineHeight;
-	});
+	ctx.font = `400 ${descriptionFontSize}px Arial, sans-serif`;
+	descriptionLines.forEach((line) => ctx.fillText(line.text, line.x, line.y));
+
+	const textBottom = Math.max(HEADER_IMAGE_BOTTOM, descriptionStartY + descriptionHeight);
+	const headerBottom = Math.min(HEADER_MAX_BOTTOM, textBottom + HEADER_BOTTOM_PADDING);
+	const tableTop = headerBottom + TABLE_GAP;
 
 	const soldNumbers = new Set((rifa.tickets ?? []).map((ticket) => ticket.ticketNumber));
-	drawTicketTable(ctx, rifa, soldNumbers);
+	drawTicketTable(ctx, rifa, soldNumbers, tableTop);
 
 	ctx.textAlign = "center";
 	ctx.textBaseline = "alphabetic";
